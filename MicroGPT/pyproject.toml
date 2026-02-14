@@ -1,0 +1,10 @@
+[project]
+name = "microgpt"
+version = "0.1.0"
+description = "MicroGPT - Name generator with FastAPI frontend"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.104.1",
+    "uvicorn==0.24.0",
+]

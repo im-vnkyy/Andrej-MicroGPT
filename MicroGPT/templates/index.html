@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MicroGPT - Name Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input[type="number"],
+        input[type="range"] {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus,
+        input[type="range"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        input[type="number"] {
+            width: 100px;
+            text-align: center;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .value-display {
+            background: #f0f0f0;
+            padding: 8px 15px;
+            border-radius: 6px;
+            min-width: 50px;
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .temperature-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+
+        .generate-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .results {
+            margin-top: 35px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .results-header {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .copy-btn {
+            padding: 6px 15px;
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .names-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+        }
+
+        .name-item {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+            color: #333;
+            animation: fadeIn 0.3s ease-out;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .name-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f0f0f0;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .status-indicator.loaded {
+            background: #4caf50;
+        }
+
+        .status-indicator.error {
+            background: #f44336;
+        }
+
+        @media (max-width: 500px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .names-grid {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            }
+
+            .temperature-group {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 MicroGPT</h1>
+            <p class="subtitle">Generate custom names with a tiny neural network</p>
+        </div>
+
+        <div class="control-group">
+            <label>Number of Samples <span class="status-indicator" id="statusIndicator"></span><span id="statusText"></span></label>
+            <div class="input-wrapper">
+                <input type="range" id="samplesRange" min="1" max="100" value="20">
+                <input type="number" id="samplesInput" min="1" max="1000" value="20">
+                <div class="value-display" id="samplesDisplay">20</div>
+            </div>
+        </div>
+
+        <div class="temperature-group">
+            <div class="control-group">
+                <label for="temperature">Temperature (creativity)</label>
+                <div class="input-wrapper">
+                    <input type="range" id="temperature" min="0.1" max="2" step="0.1" value="0.5">
+                    <div class="value-display" id="tempDisplay">0.5</div>
+                </div>
+            </div>
+        </div>
+
+        <button class="generate-btn" id="generateBtn">Generate Names</button>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Generating names...</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="results" id="results">
+            <div class="results-header">
+                <span id="resultsCount"></span>
+                <button class="copy-btn" id="copyBtn">Copy All</button>
+            </div>
+            <div class="names-grid" id="namesGrid"></div>
+        </div>
+    </div>
+
+    <script>
+        const samplesRange = document.getElementById('samplesRange');
+        const samplesInput = document.getElementById('samplesInput');
+        const samplesDisplay = document.getElementById('samplesDisplay');
+        const temperature = document.getElementById('temperature');
+        const tempDisplay = document.getElementById('tempDisplay');
+        const generateBtn = document.getElementById('generateBtn');
+        const loading = document.getElementById('loading');
+        const error = document.getElementById('error');
+        const results = document.getElementById('results');
+        const namesGrid = document.getElementById('namesGrid');
+        const resultsCount = document.getElementById('resultsCount');
+        const copyBtn = document.getElementById('copyBtn');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+
+        // Sync range and input for samples
+        samplesRange.addEventListener('input', (e) => {
+            samplesInput.value = e.target.value;
+            updateSamplesDisplay();
+        });
+
+        samplesInput.addEventListener('input', (e) => {
+            let value = Math.max(1, Math.min(1000, parseInt(e.target.value) || 1));
+            e.target.value = value;
+            samplesRange.value = Math.min(100, value);
+            updateSamplesDisplay();
+        });
+
+        function updateSamplesDisplay() {
+            samplesDisplay.textContent = samplesInput.value;
+        }
+
+        // Update temperature display
+        temperature.addEventListener('input', (e) => {
+            tempDisplay.textContent = parseFloat(e.target.value).toFixed(1);
+        });
+
+        // Check model status on load
+        async function checkModelStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                if (data.model_loaded) {
+                    statusIndicator.classList.add('loaded');
+                    statusText.textContent = 'Model ready';
+                } else {
+                    statusIndicator.classList.add('error');
+                    statusText.textContent = 'Model not loaded';
+                    generateBtn.disabled = true;
+                    error.textContent = 'Model not found. Please run main.py first to train the model.';
+                    error.classList.add('show');
+                }
+            } catch (e) {
+                statusIndicator.classList.add('error');
+                statusText.textContent = 'Connection error';
+            }
+        }
+
+        // Generate names
+        generateBtn.addEventListener('click', async () => {
+            const numSamples = parseInt(samplesInput.value);
+            const temp = parseFloat(temperature.value);
+
+            if (numSamples < 1 || numSamples > 1000) {
+                showError('Please enter a number between 1 and 1000');
+                return;
+            }
+
+            generateBtn.disabled = true;
+            loading.classList.add('show');
+            error.classList.remove('show');
+
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        num_samples: numSamples,
+                        temperature: temp
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to generate names');
+                }
+
+                displayNames(data.names);
+                results.classList.add('show');
+                resultsCount.textContent = `Generated ${data.count} name${data.count !== 1 ? 's' : ''}`;
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                generateBtn.disabled = false;
+                loading.classList.remove('show');
+            }
+        });
+
+        function displayNames(names) {
+            namesGrid.innerHTML = '';
+            names.forEach((name, index) => {
+                const div = document.createElement('div');
+                div.className = 'name-item';
+                div.textContent = name;
+                div.style.animationDelay = `${index * 0.05}s`;
+                div.addEventListener('click', () => {
+                    navigator.clipboard.writeText(name);
+                    const originalText = div.textContent;
+                    div.textContent = '✓ Copied!';
+                    setTimeout(() => {
+                        div.textContent = originalText;
+                    }, 1500);
+                });
+                namesGrid.appendChild(div);
+            });
+        }
+
+        function showError(message) {
+            error.textContent = message;
+            error.classList.add('show');
+        }
+
+        copyBtn.addEventListener('click', () => {
+            const names = Array.from(namesGrid.querySelectorAll('.name-item')).map(el => el.textContent).join('\n');
+            navigator.clipboard.writeText(names);
+            const originalText = copyBtn.textContent;
+            copyBtn.textContent = '✓ Copied!';
+            setTimeout(() => {
+                copyBtn.textContent = originalText;
+            }, 1500);
+        });
+
+        // Initialize
+        checkModelStatus();
+    </script>
+</body>
+</html>
